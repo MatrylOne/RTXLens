@@ -48,6 +48,7 @@ if (OperatingSystem.IsLinux())
     await LinuxLocalRequestGuardTests.RunAsync(runner);
     LinuxSystemUptimeTests.Run(runner);
     LinuxWarningShutdownTests.Run(runner);
+    LinuxMobileNetworkAccessTests.Run(runner);
 }
 AsusAlertTests.Run(runner);
 await AsusPluginTests.RunAsync(runner);

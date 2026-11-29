@@ -19,6 +19,34 @@ public static class LinuxPlatform
         ? runtime
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RTXLens.Runtime");
 
+    /// <summary>
+    /// Creates the runtime directory. The fallback is private to the user, so it is kept at 0700 even when it
+    /// already exists with a looser mode. XDG_RUNTIME_DIR is owned by the session manager and is left alone.
+    /// </summary>
+    [SupportedOSPlatform("linux")]
+    public static string EnsureUserRuntimeDirectory()
+    {
+        var runtime = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
+        if (runtime is { Length: > 0 })
+        {
+            Directory.CreateDirectory(runtime);
+            return runtime;
+        }
+
+        const UnixFileMode privateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+        var fallback = UserRuntimeDirectory;
+        if (!Directory.Exists(fallback))
+        {
+            Directory.CreateDirectory(fallback, privateMode);
+        }
+        else if ((File.GetUnixFileMode(fallback) & ~privateMode) != 0)
+        {
+            File.SetUnixFileMode(fallback, privateMode);
+        }
+
+        return fallback;
+    }
+
     [DllImport("libc", EntryPoint = "geteuid")]
     private static extern uint GetEffectiveUserId();
 

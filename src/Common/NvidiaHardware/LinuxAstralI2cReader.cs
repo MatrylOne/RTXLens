@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -35,13 +36,21 @@ internal static partial class LinuxAstralI2cReader
     [DllImport("libc", EntryPoint = "ioctl", SetLastError = true)]
     private static extern unsafe int Ioctl(int descriptor, nuint request, Transfer* transfer);
 
+    // Sysfs is only enumerated on a miss; a hit is dropped again when the adapter stops answering.
+    private static readonly ConcurrentDictionary<(uint Bus, uint Slot), string> AdapterPaths = new();
+
     [GeneratedRegex(@"^NVIDIA i2c adapter 1 at (?<bus>[0-9a-f]+):(?<slot>[0-9a-f]+)\.", RegexOptions.IgnoreCase)]
     private static partial Regex AdapterName();
 
     public static unsafe NvidiaSensor[] ReadPins(string deviceId)
     {
-        if (!NvidiaPciIdentity.TryParse(deviceId, out var identity) || !NvidiaPciIdentity.IsAstral(identity.SubsystemId)
-            || FindAdapter(identity.Bus, identity.Slot) is not { } path)
+        if (!NvidiaPciIdentity.TryParse(deviceId, out var identity) || !NvidiaPciIdentity.IsAstral(identity.SubsystemId))
+        {
+            return [];
+        }
+
+        var key = (identity.Bus, identity.Slot);
+        if (FindAdapter(identity.Bus, identity.Slot) is not { } path)
         {
             return [];
         }
@@ -59,17 +68,38 @@ internal static partial class LinuxAstralI2cReader
 
             var transfer = new Transfer { Messages = messages, Count = 2 };
 
-            return Ioctl((int)handle.DangerousGetHandle(), I2cRdwr, &transfer) == 2
-                ? AstralBoard.DecodePins(new ReadOnlySpan<byte>(frame, 24))
-                : [];
+            if (Ioctl((int)handle.DangerousGetHandle(), I2cRdwr, &transfer) == 2)
+            {
+                return AstralBoard.DecodePins(new ReadOnlySpan<byte>(frame, 24));
+            }
+
+            AdapterPaths.TryRemove(key, out _);
+            return [];
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
+            AdapterPaths.TryRemove(key, out _);
             return [];
         }
     }
 
     private static string? FindAdapter(uint bus, uint slot)
+    {
+        if (AdapterPaths.TryGetValue((bus, slot), out var cached))
+        {
+            return cached;
+        }
+
+        var found = EnumerateAdapter(bus, slot);
+        if (found is not null)
+        {
+            AdapterPaths[(bus, slot)] = found;
+        }
+
+        return found;
+    }
+
+    private static string? EnumerateAdapter(uint bus, uint slot)
     {
         const string root = "/sys/class/i2c-dev";
         if (!Directory.Exists(root))
