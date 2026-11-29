@@ -21,6 +21,12 @@ internal class LensWindow : Window
                 (style | systemMenu | (CanResize ? resizeFrame : 0), extendedStyle));
         }
 
+        // Linux desktops expect their own title bar.
+        if (OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
         ExtendClientAreaToDecorationsHint = true;
         WindowDecorations = WindowDecorations.None;
     }

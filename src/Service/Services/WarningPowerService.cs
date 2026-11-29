@@ -47,7 +47,7 @@ internal sealed class WarningPowerService(RuntimeConfigurationFile configuration
     private sealed record Frame(long Time, Demand[] Automatic, WarningSnapshot Warnings, Demand[] Demands);
 
     private readonly string _path = Path.Combine(Path.GetDirectoryName(configuration.Path)!, "warning-power-limits.json");
-    private readonly DateTimeOffset _boot = clock.GetUtcNow() - TimeSpan.FromMilliseconds(Environment.TickCount64);
+    private readonly DateTimeOffset _boot = clock.GetUtcNow() - RTXLens.Contracts.Platform.SystemUptime.Current;
     private readonly Dictionary<string, PowerLease> _leases = [];
     private readonly Dictionary<string, INvidiaPowerControl> _sessions = [];
     private readonly Func<string, INvidiaPowerControl> _openControl = openControl ?? NvmlPowerControl.Open;

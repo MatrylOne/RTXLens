@@ -1,0 +1,49 @@
+[Unit]
+Description=RTX Lens monitoring service
+After=network.target systemd-modules-load.service
+
+[Service]
+Type=exec
+WorkingDirectory=/opt/rtxlens/Service
+ExecStart=@DOTNET@ /opt/rtxlens/Service/RTXLens.Service.dll
+# The desktop user allowed to administer Mobile Access.
+Environment=RTXLENS_ADMIN_UID=@UID@
+# Server GC keeps one heap and GC thread per core; a desktop service does not need that.
+Environment=DOTNET_gcServer=0
+StateDirectory=rtxlens
+RuntimeDirectory=rtxlens
+Restart=on-failure
+RestartSec=3
+# The installing user's group may read logs and reach the admin socket; everyone else may not.
+Group=@GID@
+UMask=0027
+StateDirectoryMode=0750
+RuntimeDirectoryMode=0750
+
+# Root is needed for GPU power limits, the ufw rule and protective shutdown.
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=-/etc/ufw
+# Not set: PrivateDevices, ProtectClock, DevicePolicy and DeviceAllow would block the NVIDIA, serial,
+# hidraw and i2c device nodes. MemoryDenyWriteExecute and ProtectProc are left out for the JIT and /proc.
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# SYS_ADMIN for GPU power limits, DAC/CHOWN/FOWNER for files under /etc and /var/lib,
+# NET_ADMIN and NET_RAW for ufw, SYS_RAWIO and KILL for device access and process control.
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER CAP_NET_ADMIN CAP_NET_RAW CAP_SYS_RAWIO CAP_KILL
+
+[Install]
+WantedBy=multi-user.target

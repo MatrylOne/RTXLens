@@ -18,7 +18,7 @@ public sealed class MsiPsuReader(ILogger<MsiPsuReader> logger) : IMsiPsuReader
 
     public MsiDeviceInfo[] Devices => DiscoverDevices();
 
-    internal static MsiDeviceInfo[] DiscoverDevices() => OperatingSystem.IsWindows()
+    internal static MsiDeviceInfo[] DiscoverDevices() => OperatingSystem.IsWindows() || OperatingSystem.IsLinux()
         ? [.. SupportedDevices().Select(device => new MsiDeviceInfo(device.DevicePath, "MSI " + MsiPsuModels.Name(device.VendorID, device.ProductID)))]
         : [];
 
@@ -32,7 +32,7 @@ public sealed class MsiPsuReader(ILogger<MsiPsuReader> logger) : IMsiPsuReader
     {
         options.Validate();
 
-        if (!OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
         {
             return null;
         }

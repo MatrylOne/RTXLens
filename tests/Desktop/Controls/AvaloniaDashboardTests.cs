@@ -835,7 +835,7 @@ internal static class AvaloniaDashboardTests
             {
                 Dispatcher.UIThread.RunJobs();
                 TestAssert.Equal(WindowStartupLocation.CenterScreen, dialog.WindowStartupLocation);
-                TestAssert.Equal(WindowDecorations.None, dialog.WindowDecorations);
+                TestAssert.Equal(OperatingSystem.IsLinux() ? WindowDecorations.Full : WindowDecorations.None, dialog.WindowDecorations);
                 TestAssert.True(dialog.GetVisualDescendants().OfType<TextBlock>()
                     .Any(text => text.Name == "CaptionTitle" && text.Text == dialog.Title), "The dialog should use the app's caption.");
                 TestAssert.True(!dialog.CanResize && dialog.SizeToContent.HasFlag(SizeToContent.Height),

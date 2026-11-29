@@ -3,7 +3,7 @@ using RTXLens.App.Platform.Interop;
 
 namespace RTXLens.App.Platform.Tray;
 
-internal sealed class TrayService : IDisposable
+internal sealed class TrayService : ITray
 {
     private const uint CallbackMessage = 0x800B;
     private readonly nint _window;

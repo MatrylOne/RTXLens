@@ -31,7 +31,7 @@ internal static class Program
             _ = NativeMethods.SetCurrentProcessExplicitAppUserModelID(DesktopBuild.IsDebug ? "Codeh4ck.RTXLens.Debug" : "Codeh4ck.RTXLens");
         }
 
-        using var instance = OperatingSystem.IsWindows() && !args.Contains("--controls-preview", StringComparer.Ordinal)
+        using var instance = (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) && !args.Contains("--controls-preview", StringComparer.Ordinal)
             ? new SingleInstance()
             : null;
 

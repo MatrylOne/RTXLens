@@ -122,7 +122,7 @@ internal sealed class SettingsPage : UserControl
     private Control Appearance()
     {
         var preferences = _baseline;
-        var theme = Select("Color mode", ["Use Windows setting", "Dark", "Light"], preferences.Theme switch
+        var theme = Select("Color mode", [OperatingSystem.IsWindows() ? "Use Windows setting" : "Use system setting", "Dark", "Light"], preferences.Theme switch
         {
             AppTheme.Dark => 1,
             AppTheme.Light => 2,
@@ -242,7 +242,7 @@ internal sealed class SettingsPage : UserControl
             (current, value) => current with { StartupTabId = value });
         startupTab.SelectionChanged += (_, _) => UpdateApplyState();
 
-        var startWithWindows = Toggle("Start with Windows", current => current.StartWithWindows,
+        var startWithWindows = Toggle(OperatingSystem.IsWindows() ? "Start with Windows" : "Start at sign-in", current => current.StartWithWindows,
             (current, value) => current with { StartWithWindows = value });
         startWithWindows.IsEnabled = ShellViewModel.CanRegisterStartup;
 

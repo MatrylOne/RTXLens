@@ -8,13 +8,22 @@ using RTXLens.Contracts.Mobile;
 
 namespace RTXLens.Client.Mobile;
 
-[SupportedOSPlatform("windows")]
-public sealed class MobileAccessClient(bool debug)
+public sealed partial class MobileAccessClient(bool debug)
 {
     public async Task<MobileAccessResponse> SendAsync(MobileAccessRequest request, CancellationToken cancellationToken)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(30));
+
+        if (OperatingSystem.IsLinux())
+        {
+            return await SendSocketAsync(request, deadline);
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new PlatformNotSupportedException("Mobile Access requires Windows or Linux.");
+        }
 
         await using var pipe = new NamedPipeClientStream(".", MobileAccessProtocol.GetPipeName(debug), PipeDirection.InOut,
             PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
@@ -30,6 +39,11 @@ public sealed class MobileAccessClient(bool debug)
 
         RequireTrustedServer(pipe);
 
+        return await ExchangeAsync(pipe, request, deadline);
+    }
+
+    private static async Task<MobileAccessResponse> ExchangeAsync(Stream pipe, MobileAccessRequest request, CancellationTokenSource deadline)
+    {
         var payload = JsonSerializer.SerializeToUtf8Bytes(request, MobileAccessProtocol.Json);
         var header = new byte[sizeof(int)];
 
@@ -71,6 +85,7 @@ public sealed class MobileAccessClient(bool debug)
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private void RequireTrustedServer(NamedPipeClientStream pipe)
     {
         using var identity = WindowsIdentity.GetCurrent();

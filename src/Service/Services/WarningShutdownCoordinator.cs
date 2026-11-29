@@ -54,7 +54,7 @@ internal sealed class WarningShutdownCoordinator(RuntimeConfigurationFile config
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Countdown> _countdowns = new(StringComparer.Ordinal);
-    private readonly DateTimeOffset _boot = clock.GetUtcNow() - TimeSpan.FromMilliseconds(Environment.TickCount64);
+    private readonly DateTimeOffset _boot = clock.GetUtcNow() - RTXLens.Contracts.Platform.SystemUptime.Current;
     private volatile bool _requested;
     private bool _rejected;
     private DateTimeOffset _retryAfter;

@@ -5,7 +5,9 @@ namespace RTXLens.Plugins.WireView.Device;
 internal sealed class SharedSerialPort(string portName, int baudRate, Parity parity, int dataBits, StopBits stopBits)
     : SerialPort(portName, baudRate, parity, dataBits, stopBits), IWireViewPort
 {
-    private readonly Mutex _mutex = new(false, "Global\\Access_USB_Sensors");
+    // Windows monitoring tools share USB sensors through this named mutex. Nothing on Linux does, and .NET
+    // cannot create it inside a system service, where the port itself is already opened exclusively.
+    private readonly Mutex _mutex = OperatingSystem.IsWindows() ? new Mutex(false, "Global\\Access_USB_Sensors") : new Mutex();
     private bool _hasMutex;
 
     public new bool Open()

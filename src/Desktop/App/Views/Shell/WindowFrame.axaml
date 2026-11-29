@@ -28,8 +28,8 @@
     </UserControl.Resources>
 
     <Border x:Name="FrameBorder" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1">
-        <Grid RowDefinitions="34,*">
-            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1">
+        <Grid x:Name="FrameGrid" RowDefinitions="34,*">
+            <Border x:Name="CaptionBar" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1">
                 <Grid ColumnDefinitions="*,Auto">
                     <Border Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar">
                         <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">

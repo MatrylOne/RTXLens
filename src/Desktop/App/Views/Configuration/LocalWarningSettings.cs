@@ -144,6 +144,10 @@ internal static class LocalWarningSettings
 
                 feedback.Text = "Preview sent to the background notifier.";
             }
+            else if (OperatingSystem.IsLinux() && RTXLens.WarningUI.LinuxLocalChannel.TrySend(DesktopBuild.InstanceName + ".Notifier", "preview"))
+            {
+                feedback.Text = "Preview sent to the background notifier.";
+            }
             else
             {
                 feedback.Text = "The warning notifier is offline. Start RTX Lens Notifier or sign in again.";

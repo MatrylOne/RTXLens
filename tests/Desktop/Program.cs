@@ -55,5 +55,9 @@ await FrameReaderTests.RunAsync(runner);
 #if TELEMETRY_DEBUG
 await RTXLens.UI.Tests.Debugging.DebugSessionTests.RunAsync(runner);
 #endif
+if (OperatingSystem.IsLinux())
+{
+    RTXLens.UI.Tests.Platform.LinuxLocalChannelTests.Run(runner);
+}
 runner.PrintSummary();
 return runner.FailedCount == 0 ? 0 : 1;

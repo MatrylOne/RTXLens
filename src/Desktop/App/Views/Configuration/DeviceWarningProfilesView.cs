@@ -54,7 +54,7 @@ internal sealed partial class DeviceWarningProfilesView : ProfileRequestView
     private readonly NumericUpDown _high = Number(12.01m, 20, 0.1m);
     private readonly WarningPolicyEditorViewModel _policy = new();
     private readonly ToggleSwitch _overridePolicy = Switch("Customize notifications for this profile");
-    private readonly ToggleSwitch _shutdown = Switch("Shut down Windows if a warning persists");
+    private readonly ToggleSwitch _shutdown = Switch(OperatingSystem.IsWindows() ? "Shut down Windows if a warning persists" : "Shut down the PC if a warning persists");
     private readonly NumericUpDown _minutes = Number(0, 1439, 1);
     private readonly NumericUpDown _seconds = Number(0, 59, 1);
     private readonly Button _add;

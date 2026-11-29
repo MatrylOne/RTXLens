@@ -15,19 +15,9 @@ internal sealed class NvmlApi : IDisposable
 
     internal static NvmlApi? TryOpen()
     {
-        if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
+        if (!Environment.Is64BitProcess || !NvidiaLibrary.TryLoadNvml(out var library))
         {
             return null;
-        }
-
-        var libraryPath = Path.Combine(Environment.SystemDirectory, "nvml.dll");
-        if (!NativeLibrary.TryLoad(libraryPath, out var library))
-        {
-            libraryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvml.dll");
-            if (!NativeLibrary.TryLoad(libraryPath, out library))
-            {
-                return null;
-            }
         }
 
         var initialize = Export<Initialize>(library, "nvmlInit_v2");

@@ -10,12 +10,17 @@ using RTXLens.Contracts.Mobile;
 
 namespace RTXLens.Service.Mobile;
 
-[SupportedOSPlatform("windows")]
-internal sealed class MobileAccessAdminPipe(string pipeName, MobileAccessService service, MobilePairing pairing,
+internal sealed partial class MobileAccessAdminPipe(string pipeName, MobileAccessService service, MobilePairing pairing,
     MobileWarningActions warningActions, ILogger<MobileAccessAdminPipe> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            await ServeSocketAsync(stoppingToken);
+            return;
+        }
+
         var security = CreateSecurity();
 
         while (!stoppingToken.IsCancellationRequested)
@@ -152,6 +157,7 @@ internal sealed class MobileAccessAdminPipe(string pipeName, MobileAccessService
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private static PipeSecurity CreateSecurity()
     {
         var security = new PipeSecurity();

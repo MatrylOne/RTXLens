@@ -1,0 +1,13 @@
+<Project>
+    <!--
+        Linux fork: X.Linux.cs replaces X.cs when building on Linux, and is ignored on Windows.
+        Upstream files stay untouched, so upstream updates merge without conflicts.
+    -->
+    <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+        <LinuxReplacement Include="**/*.Linux.cs" Exclude="bin/**;obj/**" />
+        <Compile Remove="@(LinuxReplacement->Replace('.Linux.cs', '.cs'))" />
+    </ItemGroup>
+    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+        <Compile Remove="**/*.Linux.cs" />
+    </ItemGroup>
+</Project>

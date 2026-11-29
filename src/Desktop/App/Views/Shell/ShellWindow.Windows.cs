@@ -10,12 +10,18 @@ namespace RTXLens.App.Views.Shell;
 
 internal sealed partial class ShellWindow
 {
-    private TrayService? _tray;
+    private ITray? _tray;
     private bool _exitFromTray;
     private bool _showingShutdown;
 
     private void InitializeWindowsIntegration(bool startMinimized)
     {
+        if (TryInitializeLinuxTray())
+        {
+            InitializeDesktopIntegration(startMinimized);
+            return;
+        }
+
         if (!OperatingSystem.IsWindows() || TryGetPlatformHandle() is not { HandleDescriptor: "HWND" } handle)
         {
             return;
@@ -38,6 +44,11 @@ internal sealed partial class ShellWindow
             System.Diagnostics.Debug.WriteLine(error);
         }
 
+        InitializeDesktopIntegration(startMinimized);
+    }
+
+    private void InitializeDesktopIntegration(bool startMinimized)
+    {
         Program.Instance?.ListenForActivation(() => Dispatcher.UIThread.Post(() =>
         {
             if (!_closed)
