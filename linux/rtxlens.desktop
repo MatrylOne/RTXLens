@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=RTX Lens
+Comment=GPU power, pin currents and temperatures
+Exec=/opt/rtxlens/Desktop/RTXLens.App
+Icon=rtxlens
+Categories=System;Monitor;
+Terminal=false
+StartupWMClass=RTXLens.App

@@ -27,7 +27,7 @@ internal sealed class MobileAccessView : UserControl
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly ContentControl _notice = Alert();
     private readonly ToggleSwitch _enabled = Switch("Enable mobile access");
-    private readonly ToggleSwitch _firewall = Switch("Add a Windows Firewall rule");
+    private readonly ToggleSwitch _firewall = Switch(OperatingSystem.IsWindows() ? "Add a Windows Firewall rule" : "Add a firewall (ufw) rule");
     private readonly ToggleSwitch _automaticForwarding = Switch("Forward port through UPnP");
 
     private readonly NumericUpDown _port = new()
@@ -128,7 +128,15 @@ internal sealed class MobileAccessView : UserControl
         }
 
         _listenerStatus.VerticalAlignment = VerticalAlignment.Center;
-        ToolTip.SetTip(_firewall, "On Public networks, Windows Firewall allows RTX Lens connections only from the local subnet.");
+        if (OperatingSystem.IsWindows())
+        {
+            ToolTip.SetTip(_firewall, "On Public networks, Windows Firewall allows RTX Lens connections only from the local subnet.");
+        }
+        else
+        {
+            // The Linux service has no UPnP client; the router is configured by hand.
+            _automaticForwarding.IsEnabled = false;
+        }
 
         var status = new WrapPanel { ItemSpacing = 12, LineSpacing = 6, Children = { _enabled, _listenerStatus } };
         var address = new Panel { Children = { publicField, hostnameField } };
@@ -176,7 +184,7 @@ internal sealed class MobileAccessView : UserControl
         if (send is null)
         {
             settings.IsEnabled = false;
-            _listenerStatus.Text = "Mobile Access is available for the local Windows service.";
+            _listenerStatus.Text = "Mobile Access is available for the local RTX Lens service.";
         }
 
         UpdateButtons();
@@ -230,9 +238,9 @@ internal sealed class MobileAccessView : UserControl
         {
             var message = settings.PortForwarding is not null
                 ? $"Allow TCP port {settings.Port} through the router to {settings.LocalAddress}?"
-                : $"Allow inbound TCP connections to RTX Lens on port {settings.Port} through Windows Firewall?";
+                : $"Allow inbound TCP connections to RTX Lens on port {settings.Port} through {(OperatingSystem.IsWindows() ? "Windows Firewall" : "the firewall")}?";
 
-            if (settings.OpenFirewall)
+            if (settings.OpenFirewall && OperatingSystem.IsWindows())
             {
                 message += " On Public networks, the Windows Firewall rule only allows devices on the same subnet.";
             }
@@ -698,7 +706,7 @@ internal sealed class MobileAccessView : UserControl
 
     private static Func<MobileAccessRequest, CancellationToken, Task<MobileAccessResponse>>? CreateClient(ShellViewModel shell)
     {
-        if (!OperatingSystem.IsWindows() || shell.IsSimulation
+        if (!(OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) || shell.IsSimulation
             || !Uri.TryCreate(shell.Preferences.ServiceAddress, UriKind.Absolute, out var uri)
             || !uri.IsLoopback)
         {

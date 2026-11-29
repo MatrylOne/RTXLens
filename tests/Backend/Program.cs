@@ -42,6 +42,10 @@ SensorIdentityTests.Run(runner);
 SensorStreamHubTests.Run(runner);
 WireViewConfigParserTests.Run(runner);
 WireViewPollingTests.Run(runner);
+if (OperatingSystem.IsLinux())
+{
+    LinuxPortDiscoveryTests.Run(runner);
+}
 AsusAlertTests.Run(runner);
 await AsusPluginTests.RunAsync(runner);
 await MsiPluginTests.RunAsync(runner);

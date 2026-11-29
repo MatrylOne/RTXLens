@@ -46,7 +46,7 @@ internal sealed class NvidiaIdentityReader : IDisposable
         _handles.Clear();
 
         var result = new List<NvidiaDevice>();
-        if (!OperatingSystem.IsWindows() || (_library == 0 && !NativeLibrary.TryLoad(Path.Combine(Environment.SystemDirectory, "nvapi64.dll"), out _library)))
+        if (_library == 0 && !TryLoadLibrary(out _library))
         {
             return [];
         }
@@ -69,7 +69,8 @@ internal sealed class NvidiaIdentityReader : IDisposable
         var pci = Query<GetPciIds>(0x2DDFB66E);
         var fullName = Query<GetName>(0xCEEE8E9F);
 
-        if (enumerate is null || systemType is null || bus is null || slot is null || pci is null || fullName is null)
+        // The Linux driver does not export the system type query; laptop parts are excluded by name there.
+        if (enumerate is null || (systemType is null && !OperatingSystem.IsLinux()) || bus is null || slot is null || pci is null || fullName is null)
         {
             return [];
         }
@@ -92,8 +93,14 @@ internal sealed class NvidiaIdentityReader : IDisposable
                 continue;
             }
 
-            if (NvidiaDriverStatus.NvApi(systemType(handle, out var type)) != 0 || type != 2
-                || NvidiaDriverStatus.NvApi(bus(handle, out var busId)) != 0 || NvidiaDriverStatus.NvApi(slot(handle, out var slotId)) != 0
+            if (systemType is null
+                    ? name.ToString().Contains("Laptop", StringComparison.OrdinalIgnoreCase)
+                    : NvidiaDriverStatus.NvApi(systemType(handle, out var type)) != 0 || type != 2)
+            {
+                continue;
+            }
+
+            if (NvidiaDriverStatus.NvApi(bus(handle, out var busId)) != 0 || NvidiaDriverStatus.NvApi(slot(handle, out var slotId)) != 0
                 || NvidiaDriverStatus.NvApi(pci(handle, out var device, out var subsystem, out _, out _)) != 0)
             {
                 continue;
@@ -114,6 +121,17 @@ internal sealed class NvidiaIdentityReader : IDisposable
         }
 
         return [.. result.Where(device => Handle(device.Id) != 0).OrderBy(device => device.Id, StringComparer.Ordinal)];
+    }
+
+    private static bool TryLoadLibrary(out nint library)
+    {
+        library = 0;
+        if (OperatingSystem.IsLinux())
+        {
+            return NativeLibrary.TryLoad("libnvidia-api.so.1", out library);
+        }
+
+        return OperatingSystem.IsWindows() && NativeLibrary.TryLoad(Path.Combine(Environment.SystemDirectory, "nvapi64.dll"), out library);
     }
 
     internal nint Handle(string deviceId) => _handles.GetValueOrDefault(deviceId);

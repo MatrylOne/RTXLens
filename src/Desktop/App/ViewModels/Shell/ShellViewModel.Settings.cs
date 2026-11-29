@@ -40,6 +40,11 @@ internal sealed partial class ShellViewModel
     {
         get
         {
+            if (OperatingSystem.IsLinux())
+            {
+                return !DesktopBuild.IsDebug;
+            }
+
             if (!OperatingSystem.IsWindows() || DesktopBuild.IsDebug)
             {
                 return false;
@@ -59,9 +64,22 @@ internal sealed partial class ShellViewModel
         Updates = new UpdateViewModel(version, new UpdateManifestClient(_updateHttp).GetAsync,
             async token => (await Api.GetVersionAsync(token))?.Version,
             new UpdateStateStore(Path.Combine(_store.DirectoryPath, "updates.json")));
-        Updates.Configure(Preferences.AutomaticallyCheckForUpdates, Preferences.UpdateFrequency);
+        // Published releases are Windows installers, so Linux does not check for them on its own.
+        Updates.Configure(OperatingSystem.IsWindows() && Preferences.AutomaticallyCheckForUpdates, Preferences.UpdateFrequency);
         _updateTimer.Tick += async (_, _) => await Updates.CheckAsync(false, StopToken);
         ApplyVisualPreferences(Preferences);
+    }
+
+    private static void SetStartup(bool enabled)
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            LinuxStartupRegistration.SetEnabled(enabled);
+        }
+        else if (OperatingSystem.IsWindows())
+        {
+            StartupRegistration.SetEnabled(enabled);
+        }
     }
 
     public async Task<bool> ChangePreferencesAsync(Func<AppPreferences, AppPreferences> change)
@@ -84,10 +102,10 @@ internal sealed partial class ShellViewModel
                     return true;
                 }
 
-                var changedStartup = OperatingSystem.IsWindows() && CanRegisterStartup && next.StartWithWindows != previous.StartWithWindows;
-                if (changedStartup && OperatingSystem.IsWindows())
+                var changedStartup = CanRegisterStartup && next.StartWithWindows != previous.StartWithWindows;
+                if (changedStartup)
                 {
-                    StartupRegistration.SetEnabled(next.StartWithWindows);
+                    SetStartup(next.StartWithWindows);
                 }
 
                 try
@@ -96,9 +114,9 @@ internal sealed partial class ShellViewModel
                 }
                 catch
                 {
-                    if (changedStartup && OperatingSystem.IsWindows())
+                    if (changedStartup)
                     {
-                        StartupRegistration.SetEnabled(previous.StartWithWindows);
+                        SetStartup(previous.StartWithWindows);
                     }
 
                     throw;

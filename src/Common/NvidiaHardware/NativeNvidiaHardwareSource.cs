@@ -60,6 +60,11 @@ public sealed class NativeNvidiaHardwareSource(TimeProvider clock) : INvidiaHard
             return [];
         }
 
+        if (OperatingSystem.IsLinux())
+        {
+            return LinuxAstralI2cReader.ReadPins(device.Id);
+        }
+
         _astral ??= new AstralDriverReader(_devices);
         return _astral.ReadPins(handle);
     }

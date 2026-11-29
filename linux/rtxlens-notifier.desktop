@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=RTX Lens Notifier
+Comment=Warning popups and sounds
+Exec=/opt/rtxlens/Notifier/RTXLens.Notifier
+Icon=rtxlens
+NoDisplay=true
+Terminal=false

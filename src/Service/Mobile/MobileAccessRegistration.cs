@@ -7,13 +7,21 @@ using RTXLens.Service.Services;
 
 namespace RTXLens.Service.Mobile;
 
-[SupportedOSPlatform("windows")]
 internal static class MobileAccessRegistration
 {
     public static void AddMobileAccess(this IServiceCollection services, bool debugInstance)
     {
-        services.AddSingleton<IMobileAccessStore>(new MobileAccessStore(debugInstance));
-        services.AddSingleton<IMobileNetworkAccess, MobileNetworkAccess>();
+        if (OperatingSystem.IsWindows())
+        {
+            services.AddSingleton<IMobileAccessStore>(new MobileAccessStore(debugInstance));
+            services.AddSingleton<IMobileNetworkAccess, MobileNetworkAccess>();
+        }
+        else
+        {
+            services.AddSingleton<IMobileAccessStore>(provider => new FileMobileAccessStore(Path.Combine(
+                Path.GetDirectoryName(provider.GetRequiredService<RuntimeConfigurationFile>().Path)!, "mobile-access.json")));
+            services.AddSingleton<IMobileNetworkAccess, LinuxMobileNetworkAccess>();
+        }
 
         services.AddSingleton(provider => new MobilePairing(provider.GetRequiredService<IMobileAccessStore>(),
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<MobilePairing>>()));
@@ -52,9 +60,9 @@ internal static class MobileAccessRegistration
         services.AddHostedService(provider => provider.GetRequiredService<MobileAccessService>());
         services.AddHostedService<MobileNoIpService>();
 
-        var pipeName = MobileAccessProtocol.GetPipeName(debugInstance);
+        var channel = OperatingSystem.IsWindows() ? MobileAccessProtocol.GetPipeName(debugInstance) : MobileAccessSocket.GetPath(debugInstance);
         services.AddHostedService(provider => new MobileAccessAdminPipe(
-            pipeName, provider.GetRequiredService<MobileAccessService>(), provider.GetRequiredService<MobilePairing>(),
+            channel, provider.GetRequiredService<MobileAccessService>(), provider.GetRequiredService<MobilePairing>(),
             provider.GetRequiredService<MobileWarningActions>(), provider.GetRequiredService<ILogger<MobileAccessAdminPipe>>()));
     }
 

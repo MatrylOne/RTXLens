@@ -105,7 +105,7 @@ internal sealed class WarningsConfigurationView : UserControl
                     Caption("Reminders pause while recovery is being confirmed or readings are unavailable. "
                         + "After confirmed recovery, another occurrence can send a new notification."),
                     Caption("Use global defaults applies the shared policy. An override can change the initial notification, reminder interval, "
-                        + "and clear duration. Popup and sound preferences below apply to this Windows account.")));
+                        + "and clear duration. Popup and sound preferences below apply to this user account.")));
             }
         });
 

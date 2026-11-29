@@ -32,7 +32,7 @@ internal sealed class WindowsWarningShutdown : IWarningShutdown
             start.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the Windows shutdown command.");
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the system shutdown command.");
         try
         {
             if (!process.WaitForExit(5000))
@@ -45,6 +45,36 @@ internal sealed class WindowsWarningShutdown : IWarningShutdown
         catch (Exception error) when (error is InvalidOperationException or Win32Exception)
         {
             // The process already started. Its outcome cannot safely be retried.
+            return ShutdownOutcome.Unconfirmed;
+        }
+    }
+}
+
+internal sealed class LinuxWarningShutdown : IWarningShutdown
+{
+    public ShutdownOutcome Request()
+    {
+        var start = new ProcessStartInfo("/usr/bin/systemctl")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+
+        // Like shutdown.exe without /f on a service request, this lets systemd stop units cleanly.
+        start.ArgumentList.Add("poweroff");
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the system shutdown command.");
+        try
+        {
+            if (!process.WaitForExit(5000))
+            {
+                return ShutdownOutcome.Unconfirmed;
+            }
+
+            return process.ExitCode == 0 ? ShutdownOutcome.Accepted : ShutdownOutcome.Rejected;
+        }
+        catch (Exception error) when (error is InvalidOperationException or Win32Exception)
+        {
             return ShutdownOutcome.Unconfirmed;
         }
     }
@@ -195,19 +225,19 @@ internal sealed class WarningShutdownCoordinator(RuntimeConfigurationFile config
                 recorded = true;
 
                 logger.LogActivity(LogLevel.Warning, "protection.shutdown-requested", reason.Source,
-                    $"Requesting Windows shutdown for {reason.Warning}.", reason.ProfileName, eventViewer: true);
+                    $"Requesting system shutdown for {reason.Warning}.", reason.ProfileName, eventViewer: true);
 
                 var outcome = shutdown.Request();
                 _requested = outcome is ShutdownOutcome.Accepted or ShutdownOutcome.Unconfirmed;
                 if (outcome == ShutdownOutcome.Unconfirmed)
                 {
                     logger.LogActivity(LogLevel.Error, "protection.shutdown-unconfirmed", reason.Source,
-                        "Windows did not confirm the shutdown outcome. Further requests are suspended.", reason.Warning, eventViewer: true);
+                        "The system did not confirm the shutdown outcome. Further requests are suspended.", reason.Warning, eventViewer: true);
                 }
                 else if (outcome == ShutdownOutcome.Rejected)
                 {
                     logger.LogActivity(LogLevel.Error, "protection.shutdown-rejected", reason.Source,
-                        "Windows rejected the shutdown command.", reason.Warning, eventViewer: true);
+                        "The system rejected the shutdown command.", reason.Warning, eventViewer: true);
                     RemoveFailedReason();
                 }
 
@@ -216,7 +246,7 @@ internal sealed class WarningShutdownCoordinator(RuntimeConfigurationFile config
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception)
             {
                 logger.LogActivity(LogLevel.Error, "protection.shutdown-failed", reason.Source,
-                    "The service could not request Windows shutdown.", reason.Warning, eventViewer: true, exception: error);
+                    "The service could not request a system shutdown.", reason.Warning, eventViewer: true, exception: error);
 
                 if (recorded)
                 {

@@ -15,7 +15,7 @@ public static class MonitoringServices
     {
         var defaultDirectory = debugInstance
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RTXLens.Debug")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RTXLens");
+            : Contracts.Platform.LinuxPlatform.MachineDataDirectory;
 
         var configurationPath = Path.GetFullPath(configuration["RuntimeConfiguration:FilePath"] ?? Path.Combine(defaultDirectory, "appsettings.json"));
 
@@ -39,14 +39,22 @@ public static class MonitoringServices
         services.AddHostedService(provider => provider.GetRequiredService<RuntimeConfigurationService>());
         services.AddSingleton<ActiveSettingsProfileState>();
 
-        var debugProfiles = debugInstance ? Path.Combine(Path.GetDirectoryName(configurationPath)!, "profiles") : null;
+        // Windows keeps profiles beside the installed desktop app; /opt is read-only for them on Linux.
+        var debugProfiles = debugInstance || !OperatingSystem.IsWindows() ? Path.Combine(Path.GetDirectoryName(configurationPath)!, "profiles") : null;
 
         services.AddSingleton(provider => new SettingsProfileStore(configuration, provider.GetRequiredService<ILogger<SettingsProfileStore>>(), debugProfiles));
         services.AddSingleton<ProfileGpuDiscovery>();
         services.AddHostedService(provider => provider.GetRequiredService<ProfileGpuDiscovery>());
         services.AddSingleton<SettingsProfileResolver>();
         services.AddSingleton<DeviceWarningProfileStore>();
-        services.AddSingleton<IWarningShutdown, WindowsWarningShutdown>();
+        if (OperatingSystem.IsWindows())
+        {
+            services.AddSingleton<IWarningShutdown, WindowsWarningShutdown>();
+        }
+        else
+        {
+            services.AddSingleton<IWarningShutdown, LinuxWarningShutdown>();
+        }
         services.AddSingleton<WarningShutdownCoordinator>();
         services.AddSingleton<DebugPowerSimulation>();
         services.AddSingleton<WarningPowerService>();

@@ -15,19 +15,9 @@ internal sealed class NvmlApi : IDisposable
 
     internal static NvmlApi? TryOpen()
     {
-        if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
+        if (!Environment.Is64BitProcess || !TryLoad(out var library))
         {
             return null;
-        }
-
-        var libraryPath = Path.Combine(Environment.SystemDirectory, "nvml.dll");
-        if (!NativeLibrary.TryLoad(libraryPath, out var library))
-        {
-            libraryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvml.dll");
-            if (!NativeLibrary.TryLoad(libraryPath, out library))
-            {
-                return null;
-            }
         }
 
         var initialize = Export<Initialize>(library, "nvmlInit_v2");
@@ -40,6 +30,19 @@ internal sealed class NvmlApi : IDisposable
 
         NativeLibrary.Free(library);
         return null;
+    }
+
+    private static bool TryLoad(out nint library)
+    {
+        library = 0;
+        if (OperatingSystem.IsLinux())
+        {
+            return NativeLibrary.TryLoad("libnvidia-ml.so.1", out library);
+        }
+
+        return OperatingSystem.IsWindows()
+            && (NativeLibrary.TryLoad(Path.Combine(Environment.SystemDirectory, "nvml.dll"), out library)
+                || NativeLibrary.TryLoad(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvml.dll"), out library));
     }
 
     internal T? Get<T>(string symbol) where T : Delegate => Export<T>(_library, symbol);

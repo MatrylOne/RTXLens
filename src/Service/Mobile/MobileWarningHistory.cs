@@ -155,7 +155,7 @@ internal sealed class MobileWarningHistory(string directory, ILogger<MobileWarni
         }
         else
         {
-            Directory.CreateDirectory(directory);
+            Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
         records = [];

@@ -54,7 +54,7 @@ internal sealed partial class DeviceWarningProfilesView : ProfileRequestView
     private readonly NumericUpDown _high = Number(12.01m, 20, 0.1m);
     private readonly WarningPolicyEditorViewModel _policy = new();
     private readonly ToggleSwitch _overridePolicy = Switch("Customize notifications for this profile");
-    private readonly ToggleSwitch _shutdown = Switch("Shut down Windows if a warning persists");
+    private readonly ToggleSwitch _shutdown = Switch(OperatingSystem.IsWindows() ? "Shut down Windows if a warning persists" : "Shut down the PC if a warning persists");
     private readonly NumericUpDown _minutes = Number(0, 1439, 1);
     private readonly NumericUpDown _seconds = Number(0, 59, 1);
     private readonly Button _add;
@@ -149,7 +149,7 @@ internal sealed partial class DeviceWarningProfilesView : ProfileRequestView
                         + "Current warnings require the configured duration to elapse. "
                         + "The imbalance check also requires at least one pin to reach the activation current.",
                     "Use Notifications to override notification timing for this profile. In Warning reactions, "
-                        + "you can request a Windows shutdown after a warning persists for the delay you set. "
+                        + "you can request a system shutdown after a warning persists for the delay you set. "
                         + "Recovery or unavailable readings reset the shutdown countdown.",
                     "Turn on Enabled and select Save profile configuration to save the profile shown in the selector."));
             }

@@ -82,6 +82,6 @@ internal sealed class MobileWarningActions(MobilePairing pairing, WarningPowerSe
 
         return Results.Ok(outcome is null
             ? new MobileWarningActionResult("inactive", Message: "Shutdown is no longer available.")
-            : new MobileWarningActionResult("failed", Message: "Windows could not accept the shutdown request."));
+            : new MobileWarningActionResult("failed", Message: "The system could not accept the shutdown request."));
     }
 }

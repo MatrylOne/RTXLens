@@ -1,0 +1,24 @@
+[Unit]
+Description=RTX Lens monitoring service
+After=network.target systemd-modules-load.service
+
+[Service]
+Type=exec
+WorkingDirectory=/opt/rtxlens/Service
+ExecStart=@DOTNET@ /opt/rtxlens/Service/RTXLens.Service.dll
+# The desktop user allowed to administer Mobile Access.
+Environment=RTXLENS_ADMIN_UID=@UID@
+StateDirectory=rtxlens
+RuntimeDirectory=rtxlens
+Restart=on-failure
+RestartSec=3
+
+# Root is needed for GPU power limits, the ufw rule and protective shutdown.
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=-/etc/ufw
+
+[Install]
+WantedBy=multi-user.target

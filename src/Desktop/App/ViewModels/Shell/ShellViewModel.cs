@@ -413,7 +413,7 @@ internal sealed partial class ShellViewModel : ObservableObject, IDisposable
     {
         Preferences = preferences;
 
-        Updates.Configure(preferences.AutomaticallyCheckForUpdates, preferences.UpdateFrequency);
+        Updates.Configure(OperatingSystem.IsWindows() && preferences.AutomaticallyCheckForUpdates, preferences.UpdateFrequency);
         Appearance.SetTheme(preferences.Theme);
         ApplyVisualPreferences(preferences);
         PreferencesChanged?.Invoke(preferences);

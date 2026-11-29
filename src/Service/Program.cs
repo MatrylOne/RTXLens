@@ -39,14 +39,24 @@ if (!debugInstance && OperatingSystem.IsWindows())
     builder.Logging.AddProvider(eventViewer);
 }
 
-if (!WindowsServiceHelpers.IsWindowsService())
+if (Environment.GetEnvironmentVariable("JOURNAL_STREAM") is not null && OperatingSystem.IsLinux())
+{
+    builder.Logging.AddSystemdConsole();
+}
+else if (!WindowsServiceHelpers.IsWindowsService())
 {
     builder.Logging.AddConsole();
 }
 
+if (OperatingSystem.IsLinux())
+{
+    // journald keeps everything the console prints; per-request framework logs would flood it.
+    builder.Logging.AddFilter<Microsoft.Extensions.Logging.Console.ConsoleLoggerProvider>("Microsoft.AspNetCore", LogLevel.Warning);
+}
+
 builder.Services.AddMonitoringCore(builder.Configuration, debugInstance);
 
-if (OperatingSystem.IsWindows())
+if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
 {
     builder.Services.AddMobileAccess(debugInstance);
 }
@@ -65,7 +75,7 @@ await using var app = builder.Build();
 
 app.UseCors().UseWebSockets();
 app.MapMonitoringEndpoints();
-if (OperatingSystem.IsWindows())
+if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
 {
     MobileHistoryEndpoints.MapDesktop(app);
 }

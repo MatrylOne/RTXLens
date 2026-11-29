@@ -67,7 +67,7 @@ internal static class LocalWarningSettings
 
         settingsArea.ColumnDefinitions[0].MaxWidth = 600;
 
-        var fields = WarningsConfigurationView.Stack(Caption("Saved immediately for this Windows account. The notifier runs even when the dashboard is closed."),
+        var fields = WarningsConfigurationView.Stack(Caption("Saved immediately for this user account. The notifier runs even when the dashboard is closed."),
             deliveryNotice, settingsArea);
 
         debounce.Tick += async (_, _) =>
@@ -142,6 +142,10 @@ internal static class LocalWarningSettings
                     signal.Set();
                 }
 
+                feedback.Text = "Preview sent to the background notifier.";
+            }
+            else if (OperatingSystem.IsLinux() && RTXLens.WarningUI.LinuxLocalChannel.TrySend(DesktopBuild.InstanceName + ".Notifier", "preview"))
+            {
                 feedback.Text = "Preview sent to the background notifier.";
             }
             else

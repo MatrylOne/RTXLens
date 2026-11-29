@@ -318,7 +318,8 @@ internal sealed partial class NotifierApp : Application
 
     private WarningPopup CreatePopup()
     {
-        var desktop = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Desktop", "RTXLens.App.exe"));
+        var desktop = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Desktop",
+            OperatingSystem.IsWindows() ? "RTXLens.App.exe" : "RTXLens.App"));
 
         return new WarningPopup(File.Exists(desktop)
             ? () =>

@@ -14,6 +14,13 @@ internal sealed partial class WindowFrame : UserControl
         _owner = owner;
         InitializeComponent();
 
+        if (OperatingSystem.IsLinux())
+        {
+            // The window manager draws the title bar and frame.
+            CaptionBar.IsVisible = false;
+            FrameGrid.RowDefinitions[0].Height = new GridLength(0);
+        }
+
         UpdateCaption();
         _owner.PropertyChanged += (_, args) =>
         {
@@ -45,7 +52,7 @@ internal sealed partial class WindowFrame : UserControl
         var label = maximized ? "Restore" : "Maximize";
 
         CaptionTitle.Text = _owner.Title;
-        FrameBorder.BorderThickness = new Thickness(maximized ? 0 : 1);
+        FrameBorder.BorderThickness = new Thickness(maximized || OperatingSystem.IsLinux() ? 0 : 1);
         MinimizeButton.IsVisible = _owner.CanMinimize;
         MaximizeButton.IsVisible = _owner.CanMaximize;
         MaximizeIcon.IsVisible = !maximized;

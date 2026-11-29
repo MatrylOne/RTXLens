@@ -67,11 +67,13 @@ internal sealed partial class DiagnosticReport
         }
 
         var debug = http.BaseAddress!.Port == ServiceEndpoint.DebugPort;
-        var root = Environment.GetFolderPath(debug ? Environment.SpecialFolder.LocalApplicationData : Environment.SpecialFolder.CommonApplicationData);
+        var directory = debug
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RTXLens.Debug")
+            : Contracts.Platform.LinuxPlatform.MachineDataDirectory;
 
         TryCollect("Service journal", () =>
         {
-            var path = Path.Combine(root, debug ? "RTXLens.Debug" : "RTXLens", "Logs", "events.jsonl");
+            var path = Path.Combine(directory, "Logs", "events.jsonl");
 
             using var input = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
             using var writer = File.CreateText(PathFor("history/service-journal.jsonl"));

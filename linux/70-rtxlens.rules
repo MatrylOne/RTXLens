@@ -1,0 +1,4 @@
+# Keep ModemManager away from the WireView Pro II virtual serial port (it shares the generic STM32 ID).
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", ENV{ID_MM_DEVICE_IGNORE}="1"
+# ASUS Astral per-pin sensors are read over the GPU's I2C bus.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{subsystem_vendor}=="0x1043", RUN+="/sbin/modprobe i2c-dev"

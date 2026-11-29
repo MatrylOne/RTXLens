@@ -10,30 +10,48 @@ namespace RTXLens.App.Views.Shell;
 
 internal sealed partial class ShellWindow
 {
-    private TrayService? _tray;
+    private ITray? _tray;
     private bool _exitFromTray;
     private bool _showingShutdown;
 
     private void InitializeWindowsIntegration(bool startMinimized)
     {
-        if (!OperatingSystem.IsWindows() || TryGetPlatformHandle() is not { HandleDescriptor: "HWND" } handle)
+        var handle = TryGetPlatformHandle();
+        var windows = OperatingSystem.IsWindows() && handle is { HandleDescriptor: "HWND" };
+
+        // Headless windows have no X11 handle and keep desktop integration off.
+        var linux = OperatingSystem.IsLinux() && handle is { HandleDescriptor: "XID" };
+
+        if (!windows && !linux)
         {
             return;
         }
 
+        void OpenSettingsFromTray()
+        {
+            RestoreWindow();
+            Navigate(Page.Settings);
+        }
+
+        void ExitFromTray()
+        {
+            _exitFromTray = true;
+            Close();
+        }
+
         try
         {
-            _tray = new TrayService(handle.Handle, action => Dispatcher.UIThread.Post(action), RestoreWindow, () =>
+            if (OperatingSystem.IsLinux())
             {
-                RestoreWindow();
-                Navigate(Page.Settings);
-            }, () =>
+                _tray = new LinuxTrayService(RestoreWindow, OpenSettingsFromTray, ExitFromTray);
+            }
+            else
             {
-                _exitFromTray = true;
-                Close();
-            }, _ => { });
+                _tray = new TrayService(handle!.Handle, action => Dispatcher.UIThread.Post(action), RestoreWindow,
+                    OpenSettingsFromTray, ExitFromTray, _ => { });
+            }
         }
-        catch (System.ComponentModel.Win32Exception error)
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or IOException)
         {
             System.Diagnostics.Debug.WriteLine(error);
         }

@@ -13,6 +13,22 @@ internal sealed record MobileAccessData(
     MobileNetworkRules? NetworkRules = null)
 {
     public static MobileAccessData Empty { get; } = new(new MobileAccessSettings(), null, []);
+
+    internal static MobileAccessData Parse(byte[] plaintext)
+    {
+        var data = JsonSerializer.Deserialize<MobileAccessData>(plaintext);
+        if (data?.Settings is not { IsValid: true } || data.Devices is null
+                                                    || data.Devices.Any(device => device.TokenHash is not { Length: 32 } || device.NotificationPreferences is { IsValid: false })
+                                                    || data.Devices.Select(device => device.Id).Distinct().Count() != data.Devices.Length)
+        {
+            throw new InvalidDataException("Mobile access state is invalid.");
+        }
+
+        return data with
+        {
+            Devices = [.. data.Devices.Select(device => ExpoMobilePushProvider.IsToken(device.PushToken) ? device : device with { PushToken = null })]
+        };
+    }
 }
 
 internal sealed record MobileDeviceCredential(Guid Id, string Name, byte[] TokenHash, string? PushToken = null,
@@ -24,6 +40,61 @@ internal interface IMobileAccessStore
 {
     MobileAccessData Load();
     void Save(MobileAccessData data);
+}
+
+/// <summary>
+/// Linux store. There is no machine key equivalent to DPAPI, so the state is protected by file ownership:
+/// only the service account can read it.
+/// </summary>
+internal sealed class FileMobileAccessStore(string path) : IMobileAccessStore
+{
+    public MobileAccessData Load()
+    {
+        if (!File.Exists(path))
+        {
+            return MobileAccessData.Empty;
+        }
+
+        var contents = File.ReadAllBytes(path);
+        try
+        {
+            return MobileAccessData.Parse(contents);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(contents);
+        }
+    }
+
+    public void Save(MobileAccessData data)
+    {
+        var contents = JsonSerializer.SerializeToUtf8Bytes(data);
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+            var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+            if (!OperatingSystem.IsWindows())
+            {
+                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            }
+
+            using (var stream = new FileStream(temporary, options))
+            {
+                stream.Write(contents);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(contents);
+            File.Delete(temporary);
+        }
+    }
 }
 
 [SupportedOSPlatform("windows")]
@@ -44,18 +115,7 @@ internal sealed class MobileAccessStore(bool debugInstance) : IMobileAccessStore
         var plaintext = ProtectedData.Unprotect(ciphertext, null, DataProtectionScope.CurrentUser);
         try
         {
-            var data = JsonSerializer.Deserialize<MobileAccessData>(plaintext);
-            if (data?.Settings is not { IsValid: true } || data.Devices is null
-                                                        || data.Devices.Any(device => device.TokenHash is not { Length: 32 } || device.NotificationPreferences is { IsValid: false })
-                                                        || data.Devices.Select(device => device.Id).Distinct().Count() != data.Devices.Length)
-            {
-                throw new InvalidDataException("Mobile access state is invalid.");
-            }
-
-            return data with
-            {
-                Devices = [.. data.Devices.Select(device => ExpoMobilePushProvider.IsToken(device.PushToken) ? device : device with { PushToken = null })]
-            };
+            return MobileAccessData.Parse(plaintext);
         }
         finally
         {
