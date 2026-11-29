@@ -1,7 +1,5 @@
 using System.Buffers.Binary;
 using System.IO.Pipes;
-using System.Net.Sockets;
-using RTXLens.Contracts.Platform;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -12,74 +10,17 @@ using RTXLens.Contracts.Mobile;
 
 namespace RTXLens.Service.Mobile;
 
-internal sealed class MobileAccessAdminPipe(string pipeName, MobileAccessService service, MobilePairing pairing,
+internal sealed partial class MobileAccessAdminPipe(string pipeName, MobileAccessService service, MobilePairing pairing,
     MobileWarningActions warningActions, ILogger<MobileAccessAdminPipe> logger) : BackgroundService
 {
-    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        OperatingSystem.IsWindows() ? ServePipeAsync(stoppingToken) : ServeSocketAsync(stoppingToken);
-
-    private async Task ServeSocketAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!OperatingSystem.IsLinux())
+        if (!OperatingSystem.IsWindows())
         {
+            await ServeSocketAsync(stoppingToken);
             return;
         }
 
-        // Root, the service account and the one desktop user chosen at install time may administer pairing.
-        uint? administrator = uint.TryParse(Environment.GetEnvironmentVariable("RTXLENS_ADMIN_UID"), out var configured) ? configured : null;
-
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                var directory = Path.GetDirectoryName(pipeName)!;
-                Directory.CreateDirectory(directory);
-                File.Delete(pipeName);
-
-                using var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-                listener.Bind(new UnixDomainSocketEndPoint(pipeName));
-
-                // Access is decided from the kernel-reported peer credentials below, not from the file mode.
-                File.SetUnixFileMode(pipeName, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead
-                    | UnixFileMode.GroupWrite | UnixFileMode.OtherRead | UnixFileMode.OtherWrite);
-                listener.Listen(4);
-
-                while (!stoppingToken.IsCancellationRequested)
-                {
-                    using var client = await listener.AcceptAsync(stoppingToken);
-                    var peer = LinuxPlatform.PeerUserId(client);
-
-                    if (peer != 0 && peer != LinuxPlatform.UserId && peer != administrator)
-                    {
-                        continue;
-                    }
-
-                    await using var stream = new NetworkStream(client);
-                    await ServeAsync(stream, stoppingToken);
-                }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or SocketException)
-            {
-                await ReportUnavailableAsync(stoppingToken);
-            }
-        }
-    }
-
-    private async Task ReportUnavailableAsync(CancellationToken stoppingToken)
-    {
-        logger.LogActivity(LogLevel.Warning, "mobile.admin-pipe-unavailable", "Mobile access",
-            "The mobile access setup channel is unavailable. The service will retry.");
-
-        await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
-    }
-
-    [SupportedOSPlatform("windows")]
-    private async Task ServePipeAsync(CancellationToken stoppingToken)
-    {
         var security = CreateSecurity();
 
         while (!stoppingToken.IsCancellationRequested)
@@ -103,7 +44,10 @@ internal sealed class MobileAccessAdminPipe(string pipeName, MobileAccessService
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                await ReportUnavailableAsync(stoppingToken);
+                logger.LogActivity(LogLevel.Warning, "mobile.admin-pipe-unavailable", "Mobile access",
+                    "The mobile access setup channel is unavailable. The service will retry.");
+
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
             }
         }
     }

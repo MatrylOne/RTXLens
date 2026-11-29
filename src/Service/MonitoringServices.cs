@@ -47,14 +47,8 @@ public static class MonitoringServices
         services.AddHostedService(provider => provider.GetRequiredService<ProfileGpuDiscovery>());
         services.AddSingleton<SettingsProfileResolver>();
         services.AddSingleton<DeviceWarningProfileStore>();
-        if (OperatingSystem.IsWindows())
-        {
-            services.AddSingleton<IWarningShutdown, WindowsWarningShutdown>();
-        }
-        else
-        {
-            services.AddSingleton<IWarningShutdown, LinuxWarningShutdown>();
-        }
+        services.AddSingleton<IWarningShutdown, WindowsWarningShutdown>();
+        services.AddLinuxPlatform();
         services.AddSingleton<WarningShutdownCoordinator>();
         services.AddSingleton<DebugPowerSimulation>();
         services.AddSingleton<WarningPowerService>();

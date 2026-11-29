@@ -18,9 +18,7 @@ internal static class MobileAccessRegistration
         }
         else
         {
-            services.AddSingleton<IMobileAccessStore>(provider => new FileMobileAccessStore(Path.Combine(
-                Path.GetDirectoryName(provider.GetRequiredService<RuntimeConfigurationFile>().Path)!, "mobile-access.json")));
-            services.AddSingleton<IMobileNetworkAccess, LinuxMobileNetworkAccess>();
+            services.AddLinuxMobileAccess();
         }
 
         services.AddSingleton(provider => new MobilePairing(provider.GetRequiredService<IMobileAccessStore>(),
@@ -60,9 +58,9 @@ internal static class MobileAccessRegistration
         services.AddHostedService(provider => provider.GetRequiredService<MobileAccessService>());
         services.AddHostedService<MobileNoIpService>();
 
-        var channel = OperatingSystem.IsWindows() ? MobileAccessProtocol.GetPipeName(debugInstance) : MobileAccessSocket.GetPath(debugInstance);
+        var pipeName = OperatingSystem.IsWindows() ? MobileAccessProtocol.GetPipeName(debugInstance) : MobileAccessSocket.GetPath(debugInstance);
         services.AddHostedService(provider => new MobileAccessAdminPipe(
-            channel, provider.GetRequiredService<MobileAccessService>(), provider.GetRequiredService<MobilePairing>(),
+            pipeName, provider.GetRequiredService<MobileAccessService>(), provider.GetRequiredService<MobilePairing>(),
             provider.GetRequiredService<MobileWarningActions>(), provider.GetRequiredService<ILogger<MobileAccessAdminPipe>>()));
     }
 

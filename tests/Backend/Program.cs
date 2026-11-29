@@ -49,6 +49,7 @@ if (OperatingSystem.IsLinux())
     LinuxSystemUptimeTests.Run(runner);
     LinuxWarningShutdownTests.Run(runner);
     LinuxMobileNetworkAccessTests.Run(runner);
+    await LinuxAdminSocketTests.RunAsync(runner);
 }
 AsusAlertTests.Run(runner);
 await AsusPluginTests.RunAsync(runner);
