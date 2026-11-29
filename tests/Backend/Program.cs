@@ -45,6 +45,7 @@ WireViewPollingTests.Run(runner);
 if (OperatingSystem.IsLinux())
 {
     LinuxPortDiscoveryTests.Run(runner);
+    await LinuxLocalRequestGuardTests.RunAsync(runner);
 }
 AsusAlertTests.Run(runner);
 await AsusPluginTests.RunAsync(runner);

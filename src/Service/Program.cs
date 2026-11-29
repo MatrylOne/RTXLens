@@ -73,6 +73,7 @@ builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(port));
 
 await using var app = builder.Build();
 
+app.UseLinuxLocalRequestGuard();
 app.UseCors().UseWebSockets();
 app.MapMonitoringEndpoints();
 if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
