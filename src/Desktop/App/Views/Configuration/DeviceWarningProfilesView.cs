@@ -149,7 +149,7 @@ internal sealed partial class DeviceWarningProfilesView : ProfileRequestView
                         + "Current warnings require the configured duration to elapse. "
                         + "The imbalance check also requires at least one pin to reach the activation current.",
                     "Use Notifications to override notification timing for this profile. In Warning reactions, "
-                        + "you can request a system shutdown after a warning persists for the delay you set. "
+                        + "you can request a Windows shutdown after a warning persists for the delay you set. "
                         + "Recovery or unavailable readings reset the shutdown countdown.",
                     "Turn on Enabled and select Save profile configuration to save the profile shown in the selector."));
             }

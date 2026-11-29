@@ -184,7 +184,7 @@ internal sealed class MobileAccessView : UserControl
         if (send is null)
         {
             settings.IsEnabled = false;
-            _listenerStatus.Text = "Mobile Access is available for the local RTX Lens service.";
+            _listenerStatus.Text = "Mobile Access is available for the local Windows service.";
         }
 
         UpdateButtons();

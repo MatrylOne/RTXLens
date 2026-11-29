@@ -755,7 +755,7 @@ internal sealed class ConfigurationPage : UserControl
             "Live readings and backend warning checks pause during the restart. The desktop app and widget reconnect when the service returns.",
             "If just one device stops reporting, try Restart plugin on its hardware tab first. Restart the backend if several devices stop "
             + "reporting or the sensor stream stays stuck.",
-            "Apply any changes you want to keep before restarting. The installed service restarts automatically. "
+            "Apply any changes you want to keep before restarting. Windows restarts the installed service automatically. "
             + "If you launched the backend from a terminal, start it again there.");
 
         var diagnosticIcon = new Border

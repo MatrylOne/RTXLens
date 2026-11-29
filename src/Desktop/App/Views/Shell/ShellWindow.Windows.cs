@@ -16,44 +16,35 @@ internal sealed partial class ShellWindow
 
     private void InitializeWindowsIntegration(bool startMinimized)
     {
-        var handle = TryGetPlatformHandle();
-        var windows = OperatingSystem.IsWindows() && handle is { HandleDescriptor: "HWND" };
-
-        // Headless windows have no X11 handle and keep desktop integration off.
-        var linux = OperatingSystem.IsLinux() && handle is { HandleDescriptor: "XID" };
-
-        if (!windows && !linux)
+        if (OperatingSystem.IsLinux())
+        {
+            if (!TryInitializeLinuxTray())
+            {
+                return;
+            }
+        }
+        else if (!OperatingSystem.IsWindows() || TryGetPlatformHandle() is not { HandleDescriptor: "HWND" } handle)
         {
             return;
         }
-
-        void OpenSettingsFromTray()
+        else
         {
-            RestoreWindow();
-            Navigate(Page.Settings);
-        }
-
-        void ExitFromTray()
-        {
-            _exitFromTray = true;
-            Close();
-        }
-
-        try
-        {
-            if (OperatingSystem.IsLinux())
+            try
             {
-                _tray = new LinuxTrayService(RestoreWindow, OpenSettingsFromTray, ExitFromTray);
+                _tray = new TrayService(handle.Handle, action => Dispatcher.UIThread.Post(action), RestoreWindow, () =>
+                {
+                    RestoreWindow();
+                    Navigate(Page.Settings);
+                }, () =>
+                {
+                    _exitFromTray = true;
+                    Close();
+                }, _ => { });
             }
-            else
+            catch (System.ComponentModel.Win32Exception error)
             {
-                _tray = new TrayService(handle!.Handle, action => Dispatcher.UIThread.Post(action), RestoreWindow,
-                    OpenSettingsFromTray, ExitFromTray, _ => { });
+                System.Diagnostics.Debug.WriteLine(error);
             }
-        }
-        catch (Exception error) when (error is System.ComponentModel.Win32Exception or IOException)
-        {
-            System.Diagnostics.Debug.WriteLine(error);
         }
 
         Program.Instance?.ListenForActivation(() => Dispatcher.UIThread.Post(() =>

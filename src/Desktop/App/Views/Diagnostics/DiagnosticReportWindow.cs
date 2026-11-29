@@ -156,7 +156,7 @@ internal sealed class DiagnosticReportWindow : LensWindow
 
                 try
                 {
-                    var path = target.TryGetLocalPath() ?? throw new IOException("Choose a local file location.");
+                    var path = target.TryGetLocalPath() ?? throw new IOException("Choose a Windows file location.");
 
                     await DiagnosticReport.SaveAsync(archive, path, operation.Token);
                     saved = true;

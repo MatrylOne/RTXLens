@@ -6,7 +6,7 @@ namespace RTXLens.App.Platform.Startup;
 [SupportedOSPlatform("linux")]
 internal static class LinuxStartupRegistration
 {
-    internal static string EntryPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "autostart", "rtxlens.desktop");
+    internal static string EntryPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify), "autostart", "rtxlens.desktop");
 
     public static void SetEnabled(bool enabled)
     {

@@ -67,7 +67,7 @@ internal static class LocalWarningSettings
 
         settingsArea.ColumnDefinitions[0].MaxWidth = 600;
 
-        var fields = WarningsConfigurationView.Stack(Caption("Saved immediately for this user account. The notifier runs even when the dashboard is closed."),
+        var fields = WarningsConfigurationView.Stack(Caption("Saved immediately for this Windows account. The notifier runs even when the dashboard is closed."),
             deliveryNotice, settingsArea);
 
         debounce.Tick += async (_, _) =>
