@@ -21,11 +21,19 @@ Skrypt uruchamiasz jako zwykły użytkownik (poprosi o sudo). Instaluje:
 | --- | --- |
 | Program | `/opt/rtxlens` |
 | Serwis (działa jako root) | `rtxlens.service` |
-| Ustawienia i historia | `/var/lib/rtxlens` |
+| Ustawienia i historia (odczyt dla grupy instalującego użytkownika) | `/var/lib/rtxlens` |
 | Reguła udev (ModemManager nie rusza WireView) | `/etc/udev/rules.d/70-rtxlens.rules` |
 | Autostart powiadamiacza | `~/.config/autostart/rtxlens-notifier.desktop` |
 
 Potem otwórz **RTX Lens** z menu aplikacji. Logi: `journalctl -u rtxlens -f`.
+
+Instalator najpierw buduje program w `~/.cache`, a potem podmienia `/opt/rtxlens` na nową wersję. Jeśli usługa
+nie wystartuje, przywraca poprzednią wersję i jej plik jednostki, a skrypt kończy się błędem.
+
+Instalator odmówi działania, jeśli `dotnet` (po rozwiązaniu dowiązań symbolicznych) albo któryś z jego katalogów
+nadrzędnych nie należy do roota lub jest zapisywalny przez grupę albo innych. Serwis działa jako root, więc nie może
+uruchamiać pliku, który zwykły użytkownik może podmienić. `/usr/lib/dotnet/dotnet` z pakietu APT przechodzi
+tę kontrolę.
 
 Aktualizacja: ponownie `bash linux/install.sh` (ustawienia zostają).
 Usunięcie: `bash linux/uninstall.sh` (z `--purge` kasuje też ustawienia).
@@ -60,10 +68,12 @@ opcjonalnie ze startem zminimalizowanym.
 - **Brak** hotspotu i temperatur poszczególnych kości VRAM na RTX 50. W Windows robi to sterownik PawnIO;
   temperatura junction VRAM jest dostępna.
 - **Brak** automatycznego przekierowania portów UPnP. Router konfigurujesz ręcznie.
-- Zapora: opcja w aplikacji dodaje regułę `ufw` (bez ograniczenia do lokalnej podsieci).
+- Zapora: opcja w aplikacji dodaje regułę `ufw` ograniczoną do sieci prywatnych: `10.0.0.0/8`, `172.16.0.0/12`
+  i `192.168.0.0/16`. Dostęp z zewnątrz dodajesz ręcznie osobną regułą `ufw`.
 - Aplikacja nie sprawdza sama aktualizacji, bo wydania upstream to instalatory Windows.
 - Parowaniem telefonu może zarządzać root i użytkownik, który uruchomił instalator.
 - Dane parowania leżą w pliku dostępnym tylko dla roota (w Windows są szyfrowane DPAPI).
+- Lokalne API odrzuca żądania ze stron w przeglądarce (z nagłówkiem `Origin` lub `Sec-Fetch-Site`).
 
 ## Rozwiązywanie problemów
 
@@ -71,6 +81,23 @@ opcjonalnie ze startem zminimalizowanym.
   innego programu korzystającego z tego portu. Jeśli wtyczka została wyłączona automatycznie, włącz ją w
   **Configuration**.
 - **Brak ikony w zasobniku (GNOME):** potrzebne jest rozszerzenie AppIndicator. Bez niego okno nie chowa się do zasobnika.
+
+## Aktualizacja z oryginału
+
+```bash
+git fetch upstream
+git rebase upstream/main
+```
+
+Zdalne repozytorium `upstream` wskazuje na oryginał, a wysyłanie na nie jest wyłączone. Jeśli go jeszcze nie ma:
+
+```bash
+git remote add upstream https://github.com/Codeh4ck/RTXLens.git
+git remote set-url --push upstream DISABLED
+```
+
+Włącz `git rerere` (`git config rerere.enabled true`), żeby powtarzające się konflikty rozwiązywały się same.
+Po rebase uruchom oba zestawy testów (polecenia poniżej).
 
 ## Praca nad kodem
 

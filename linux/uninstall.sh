@@ -14,7 +14,7 @@ rm -f "$config/autostart/rtxlens-notifier.desktop" "$config/autostart/rtxlens.de
 
 sudo bash -euo pipefail <<'ROOT'
 systemctl disable --now rtxlens.service 2>/dev/null || true
-rm -rf /opt/rtxlens
+rm -rf /opt/rtxlens /opt/rtxlens.new /opt/rtxlens.old
 rm -f /etc/systemd/system/rtxlens.service /etc/udev/rules.d/70-rtxlens.rules \
       /usr/share/applications/rtxlens.desktop /usr/share/icons/hicolor/scalable/apps/rtxlens.svg
 udevadm control --reload
