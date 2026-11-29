@@ -29,7 +29,9 @@ internal sealed class WireViewApplicationWatcher : IDisposable
                 }
 
                 wasRunning = isRunning;
-                var interval = DateTimeOffset.UtcNow < startupDeadline ? 500 : 1500;
+                // Fast checks only during startup; afterwards a 5 s scan is enough to yield the device
+                // to WireView2 and avoids enumerating every process every 1.5 s for the service's lifetime.
+                var interval = DateTimeOffset.UtcNow < startupDeadline ? 500 : 5000;
                 await Task.Delay(interval, _stop.Token);
             }
         }
