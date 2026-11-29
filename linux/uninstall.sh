@@ -17,6 +17,7 @@ systemctl disable --now rtxlens.service 2>/dev/null || true
 rm -rf /opt/rtxlens /opt/rtxlens.new /opt/rtxlens.old
 rm -f /etc/systemd/system/rtxlens.service /etc/udev/rules.d/70-rtxlens.rules \
       /usr/share/applications/rtxlens.desktop /usr/share/icons/hicolor/scalable/apps/rtxlens.svg
+{ gtk-update-icon-cache -q -f -t /usr/share/icons/hicolor 2>/dev/null || true; }
 udevadm control --reload
 systemctl daemon-reload
 ROOT

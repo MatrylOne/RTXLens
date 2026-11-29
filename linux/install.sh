@@ -116,6 +116,8 @@ deploy() {
     install -m 644 -- "$repo/linux/rtxlens.desktop" /usr/share/applications/rtxlens.desktop &&
     rm -f -- /usr/share/icons/hicolor/scalable/apps/rtxlens.svg &&
     install -D -m 644 -- "$repo/src/Desktop/App/Assets/Icons/icon.svg" /usr/share/icons/hicolor/scalable/apps/rtxlens.svg &&
+    # GNOME reads icon-theme.cache and ignores icons missing from it, so refresh it. Not every system has this tool.
+    { gtk-update-icon-cache -q -f -t /usr/share/icons/hicolor 2>/dev/null || true; } &&
     udevadm control --reload &&
     udevadm trigger --subsystem-match=tty &&
     systemctl daemon-reload &&
