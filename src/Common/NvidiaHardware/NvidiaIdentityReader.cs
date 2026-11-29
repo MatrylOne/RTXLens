@@ -46,7 +46,7 @@ internal sealed class NvidiaIdentityReader : IDisposable
         _handles.Clear();
 
         var result = new List<NvidiaDevice>();
-        if (_library == 0 && !TryLoadLibrary(out _library))
+        if (_library == 0 && !NvidiaLibrary.TryLoadNvApi(out _library))
         {
             return [];
         }
@@ -93,14 +93,10 @@ internal sealed class NvidiaIdentityReader : IDisposable
                 continue;
             }
 
-            if (systemType is null
+            if ((systemType is null
                     ? name.ToString().Contains("Laptop", StringComparison.OrdinalIgnoreCase)
                     : NvidiaDriverStatus.NvApi(systemType(handle, out var type)) != 0 || type != 2)
-            {
-                continue;
-            }
-
-            if (NvidiaDriverStatus.NvApi(bus(handle, out var busId)) != 0 || NvidiaDriverStatus.NvApi(slot(handle, out var slotId)) != 0
+                || NvidiaDriverStatus.NvApi(bus(handle, out var busId)) != 0 || NvidiaDriverStatus.NvApi(slot(handle, out var slotId)) != 0
                 || NvidiaDriverStatus.NvApi(pci(handle, out var device, out var subsystem, out _, out _)) != 0)
             {
                 continue;
@@ -121,17 +117,6 @@ internal sealed class NvidiaIdentityReader : IDisposable
         }
 
         return [.. result.Where(device => Handle(device.Id) != 0).OrderBy(device => device.Id, StringComparer.Ordinal)];
-    }
-
-    private static bool TryLoadLibrary(out nint library)
-    {
-        library = 0;
-        if (OperatingSystem.IsLinux())
-        {
-            return NativeLibrary.TryLoad("libnvidia-api.so.1", out library);
-        }
-
-        return OperatingSystem.IsWindows() && NativeLibrary.TryLoad(Path.Combine(Environment.SystemDirectory, "nvapi64.dll"), out library);
     }
 
     internal nint Handle(string deviceId) => _handles.GetValueOrDefault(deviceId);
