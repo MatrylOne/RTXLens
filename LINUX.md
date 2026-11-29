@@ -1,11 +1,18 @@
-# RTX Lens na Linuxie
+# RTX Lens on Linux
 
-Port [RTX Lens](https://github.com/Codeh4ck/RTXLens) na Linuxa (gałąź `linux-port`). Ten sam serwis, aplikacja
-desktopowa i powiadamiacz co w wersji Windows. Aplikacja mobilna działa bez zmian.
+> **Unofficial Linux port of RTX Lens, made with AI assistance.** The port was written with the help of an AI coding
+> assistant (Claude, via Claude Code) on top of the original Windows project by [Codeh4ck](https://github.com/Codeh4ck/RTXLens).
+> The original author did not create, review, or support this port. It is not the official RTX Lens release.
+>
+> Only some features were tested, on one NVIDIA RTX 5090 with a Thermal Grizzly WireView Pro II and a phone.
+> The rest is implemented but **not verified on hardware** (see the table below).
 
-## Instalacja
+This is a port of [RTX Lens](https://github.com/Codeh4ck/RTXLens) to Linux (the `main` branch of this repository). It
+provides the same service, desktop app, and notifier as the Windows version. The mobile app works without changes.
 
-Wymagania: sterownik NVIDIA (z `libnvidia-api.so.1` i `libnvidia-ml.so.1`), .NET 10, systemd, PipeWire lub PulseAudio.
+## Installation
+
+Requirements: NVIDIA driver (with `libnvidia-api.so.1` and `libnvidia-ml.so.1`), .NET 10, systemd, PipeWire or PulseAudio.
 
 ```bash
 sudo apt install dotnet-sdk-10.0
@@ -15,94 +22,92 @@ sudo apt install dotnet-sdk-10.0
 bash linux/install.sh
 ```
 
-Skrypt uruchamiasz jako zwykły użytkownik (poprosi o sudo). Instaluje:
+Run the script as your regular user (it will ask for sudo). It installs:
 
-| Co | Gdzie |
+| What | Where |
 | --- | --- |
 | Program | `/opt/rtxlens` |
-| Serwis (działa jako root) | `rtxlens.service` |
-| Ustawienia i historia (odczyt dla grupy instalującego użytkownika) | `/var/lib/rtxlens` |
-| Reguła udev (ModemManager nie rusza WireView) | `/etc/udev/rules.d/70-rtxlens.rules` |
-| Autostart powiadamiacza | `~/.config/autostart/rtxlens-notifier.desktop` |
+| Service (runs as root) | `rtxlens.service` |
+| Settings and history (readable by the installing user's group) | `/var/lib/rtxlens` |
+| udev rule (ModemManager leaves WireView alone) | `/etc/udev/rules.d/70-rtxlens.rules` |
+| Notifier autostart | `~/.config/autostart/rtxlens-notifier.desktop` |
 
-Potem otwórz **RTX Lens** z menu aplikacji. Logi: `journalctl -u rtxlens -f`.
+Then open **RTX Lens** from your application menu. Logs: `journalctl -u rtxlens -f`.
 
-Instalator najpierw buduje program w `~/.cache`, a potem podmienia `/opt/rtxlens` na nową wersję. Jeśli usługa
-nie wystartuje, przywraca poprzednią wersję i jej plik jednostki, a skrypt kończy się błędem.
+The installer first builds the program in `~/.cache`, then replaces `/opt/rtxlens` with the new version. If the service
+fails to start, it restores the previous version and its unit file, and the script exits with an error.
 
-Instalator odmówi działania, jeśli `dotnet` (po rozwiązaniu dowiązań symbolicznych) albo któryś z jego katalogów
-nadrzędnych nie należy do roota lub jest zapisywalny przez grupę albo innych. Serwis działa jako root, więc nie może
-uruchamiać pliku, który zwykły użytkownik może podmienić. `/usr/lib/dotnet/dotnet` z pakietu APT przechodzi
-tę kontrolę.
+The installer refuses to run if `dotnet` (after resolving symbolic links) or any of its parent directories is not owned
+by root or is writable by group or others. The service runs as root, so it must not execute a file that a regular user
+could replace. `/usr/lib/dotnet/dotnet` from the APT package passes this check.
 
-Aktualizacja: ponownie `bash linux/install.sh` (ustawienia zostają).
-Usunięcie: `bash linux/uninstall.sh` (z `--purge` kasuje też ustawienia).
+Update: run `bash linux/install.sh` again (your settings are kept).
+Uninstall: `bash linux/uninstall.sh` (add `--purge` to also delete settings).
 
-## Praca w zasobniku
+## Tray mode
 
-Aby zamknięcie okna nie kończyło programu, włącz w **Settings** opcję **Close to system tray**. Okno przywrócisz
-z ikony na górnym pasku, a program zamkniesz przez **Exit** w jej menu. Start razem z sesją: **Start at sign-in**,
-opcjonalnie ze startem zminimalizowanym.
+To keep the program running when you close the window, enable **Close to system tray** in **Settings**. Restore the
+window from the icon in the top bar, and quit the program with **Exit** in its menu. To start with your session, enable
+**Start at sign-in**, optionally starting minimized.
 
-## Co działa
+## What works
 
-| Funkcja | Stan na Linuxie | Sprawdzone na sprzęcie |
+| Feature | Status on Linux | Verified on hardware |
 | --- | --- | --- |
-| Thermal Grizzly WireView Pro II: piny, moc, temperatury, usterki | działa | tak (firmware 5, RTX 5090) |
-| WireView: odczyt ustawień urządzenia | działa | tak |
-| WireView: zapis ustawień, kasowanie usterek | ten sam kod co w Windows | **nie** |
-| NVIDIA: zegary, napięcie, temperatura rdzenia i VRAM, wentylatory, PCIe, limity | działa | tak (RTX 5090) |
-| Zmiana limitu mocy GPU przez ostrzeżenia (NVML) | zaimplementowane | **nie** |
-| Wyłączenie komputera po ostrzeżeniu (`systemctl poweroff`) | zaimplementowane | **nie** |
-| ASUS Astral: prądy na pinach (przez `/dev/i2c-*`) | zaimplementowane | **nie**, brak karty |
-| Zasilacze MSI Ai1300TS / Ai1600TS (hidraw) | zaimplementowane | **nie**, brak zasilacza |
-| Aplikacja mobilna: parowanie i dostęp w sieci lokalnej | działa | tak (telefon) |
-| Ikona w zasobniku, zamykanie do zasobnika | działa | tak (GNOME) |
-| Popupy i dźwięki ostrzeżeń | zaimplementowane | **nie** |
+| Thermal Grizzly WireView Pro II: pins, power, temperatures, faults | works | yes (firmware 5, RTX 5090) |
+| WireView: reading device settings | works | yes |
+| WireView: writing settings, clearing faults | same code as Windows | **no** |
+| NVIDIA: clocks, voltage, core and VRAM temperature, fans, PCIe, limits | works | yes (RTX 5090) |
+| GPU power limit change through warnings (NVML) | implemented | **no** |
+| Shut down the computer after a warning (`systemctl poweroff`) | implemented | **no** |
+| ASUS Astral: per-pin currents (via `/dev/i2c-*`) | implemented | **no**, no card |
+| MSI Ai1300TS / Ai1600TS power supplies (hidraw) | implemented | **no**, no PSU |
+| Mobile app: pairing and local network access | works | yes (phone) |
+| Tray icon, close to tray | works | yes (GNOME) |
+| Warning popups and sounds | implemented | **no** |
 
-## Różnice względem Windows
+## Differences from Windows
 
-- Okna mają systemowy pasek tytułu zamiast własnego, w stylu Windows.
-- **Brak** MSI Afterburner Safeguard+ (Afterburner nie istnieje na Linuxie).
-- **Brak** widgetu Corsair Xeneon Edge (wymaga iCUE).
-- **Brak** hotspotu i temperatur poszczególnych kości VRAM na RTX 50. W Windows robi to sterownik PawnIO;
-  temperatura junction VRAM jest dostępna.
-- **Brak** automatycznego przekierowania portów UPnP. Router konfigurujesz ręcznie.
-- Zapora: opcja w aplikacji dodaje regułę `ufw` ograniczoną do sieci prywatnych: `10.0.0.0/8`, `172.16.0.0/12`
-  i `192.168.0.0/16`. Dostęp z zewnątrz dodajesz ręcznie osobną regułą `ufw`.
-- Aplikacja nie sprawdza sama aktualizacji, bo wydania upstream to instalatory Windows.
-- Parowaniem telefonu może zarządzać root i użytkownik, który uruchomił instalator.
-- Dane parowania leżą w pliku dostępnym tylko dla roota (w Windows są szyfrowane DPAPI).
-- Lokalne API odrzuca żądania ze stron w przeglądarce (z nagłówkiem `Origin` lub `Sec-Fetch-Site`).
+- Windows use the system title bar instead of a custom Windows-style one.
+- **No** MSI Afterburner Safeguard+ (Afterburner does not exist on Linux).
+- **No** Corsair Xeneon Edge widget (requires iCUE).
+- **No** hotspot or per-chip VRAM temperatures on RTX 50. On Windows this is done by the PawnIO driver; the VRAM
+  junction temperature is available.
+- **No** automatic UPnP port forwarding. Configure your router manually.
+- Firewall: the app option adds a `ufw` rule limited to private networks: `10.0.0.0/8`, `172.16.0.0/12`, and
+  `192.168.0.0/16`. Add access from outside your network with a separate `ufw` rule.
+- The app does not check for updates itself, because upstream releases are Windows installers.
+- Phone pairing can be managed by root and by the user who ran the installer.
+- Pairing data is stored in a file readable only by root (on Windows it is encrypted with DPAPI).
+- The local API rejects requests coming from web pages in a browser (with an `Origin` or `Sec-Fetch-Site` header).
 
-## Rozwiązywanie problemów
+## Troubleshooting
 
-- **Przycisk kodu QR jest wyszarzony:** w **Configuration → Mobile Access** włącz dostęp, wybierz lokalny adres IPv4
-  i wpisz publiczny adres IPv4, potem **Apply**. Publiczny adres jest wymagany także w sieci lokalnej, ale port na routerze
-  nie musi być otwarty.
-- **Brak WireView:** sprawdź `ls /dev/serial/by-id/` i `journalctl -u rtxlens`. Nie uruchamiaj jednocześnie
-  innego programu korzystającego z tego portu. Jeśli wtyczka została wyłączona automatycznie, włącz ją w
-  **Configuration**.
-- **Brak ikony w zasobniku (GNOME):** potrzebne jest rozszerzenie AppIndicator. Bez niego okno nie chowa się do zasobnika.
+- **The pairing QR code button is greyed out:** in **Configuration → Mobile Access**, enable access, select your local
+  IPv4 address, enter your public IPv4 address, then **Apply**. The public address is required even on the local network,
+  but the router port does not need to be open.
+- **No WireView:** check `ls /dev/serial/by-id/` and `journalctl -u rtxlens`. Do not run another program that uses the
+  same port at the same time. If the plugin was disabled automatically, enable it in **Configuration**.
+- **No tray icon (GNOME):** you need the AppIndicator extension. Without it, the window cannot hide to the tray.
 
-## Aktualizacja z oryginału
+## Updating from the original
 
 ```bash
 git fetch upstream
 git rebase upstream/main
 ```
 
-Zdalne repozytorium `upstream` wskazuje na oryginał, a wysyłanie na nie jest wyłączone. Jeśli go jeszcze nie ma:
+The `upstream` remote points to the original repository, and pushing to it is disabled. If you don't have it yet:
 
 ```bash
 git remote add upstream https://github.com/Codeh4ck/RTXLens.git
 git remote set-url --push upstream DISABLED
 ```
 
-Włącz `git rerere` (`git config rerere.enabled true`), żeby powtarzające się konflikty rozwiązywały się same.
-Po rebase uruchom oba zestawy testów (polecenia poniżej).
+Enable `git rerere` (`git config rerere.enabled true`) so repeated conflicts resolve automatically.
+Run both test suites after a rebase (commands below).
 
-## Praca nad kodem
+## Working on the code
 
 ```bash
 dotnet run --project tests/Backend -c Release
@@ -112,4 +117,4 @@ dotnet run --project tests/Backend -c Release
 dotnet run --project tests/Desktop -c Release
 ```
 
-Skrypty powłoki uruchamiaj przez `bash`, jeśli repozytorium leży na NTFS (brak bitu wykonywalności).
+Run shell scripts with `bash` if the repository is on NTFS (no executable bit).

@@ -8,6 +8,14 @@
   <strong>GPU power, pin currents, and temperatures at a glance.</strong>
 </p>
 
+> **This is an unofficial Linux port of RTX Lens, made with AI assistance.**
+>
+> The Linux port was written with the help of an AI coding assistant (Claude, via Claude Code) on top of the upstream Windows project by [Codeh4ck](https://github.com/Codeh4ck/RTXLens). It is not made, reviewed, or supported by the upstream author, and it is not the official RTX Lens download.
+>
+> Only some features were tested, on one NVIDIA RTX 5090 with a Thermal Grizzly WireView Pro II and a phone. Other features (for example ASUS Astral per-pin readings, MSI PSUs, and the warning notifier) are implemented but **not verified on hardware**. Read **[LINUX.md](LINUX.md)** for the install steps, the list of what works and what was tested, and the differences from Windows.
+>
+> For Windows, use the official downloads and documentation below.
+
 <p align="center">
   <a href="https://rtxlens.com/download"><img src="https://img.shields.io/badge/Download-Windows%20x64-1ad1b9?style=for-the-badge" alt="Download RTX Lens for Windows"></a>
   <a href="https://rtxlens.com/"><img src="https://img.shields.io/badge/View-Screenshots-236779?style=for-the-badge" alt="View screenshots on the RTX Lens website"></a>
