@@ -56,7 +56,7 @@ opcjonalnie ze startem zminimalizowanym.
 | Wyłączenie komputera po ostrzeżeniu (`systemctl poweroff`) | zaimplementowane | **nie** |
 | ASUS Astral: prądy na pinach (przez `/dev/i2c-*`) | zaimplementowane | **nie**, brak karty |
 | Zasilacze MSI Ai1300TS / Ai1600TS (hidraw) | zaimplementowane | **nie**, brak zasilacza |
-| Aplikacja mobilna: parowanie i dostęp | zaimplementowane; kanał administracyjny przetestowany | **nie** z telefonem |
+| Aplikacja mobilna: parowanie i dostęp w sieci lokalnej | działa | tak (telefon) |
 | Ikona w zasobniku, zamykanie do zasobnika | działa | tak (GNOME) |
 | Popupy i dźwięki ostrzeżeń | zaimplementowane | **nie** |
 
@@ -77,6 +77,9 @@ opcjonalnie ze startem zminimalizowanym.
 
 ## Rozwiązywanie problemów
 
+- **Przycisk kodu QR jest wyszarzony:** w **Configuration → Mobile Access** włącz dostęp, wybierz lokalny adres IPv4
+  i wpisz publiczny adres IPv4, potem **Apply**. Publiczny adres jest wymagany także w sieci lokalnej, ale port na routerze
+  nie musi być otwarty.
 - **Brak WireView:** sprawdź `ls /dev/serial/by-id/` i `journalctl -u rtxlens`. Nie uruchamiaj jednocześnie
   innego programu korzystającego z tego portu. Jeśli wtyczka została wyłączona automatycznie, włącz ją w
   **Configuration**.
