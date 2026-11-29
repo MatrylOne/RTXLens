@@ -16,37 +16,39 @@ internal sealed partial class ShellWindow
 
     private void InitializeWindowsIntegration(bool startMinimized)
     {
-        if (OperatingSystem.IsLinux())
+        if (TryInitializeLinuxTray())
         {
-            if (!TryInitializeLinuxTray())
-            {
-                return;
-            }
+            InitializeDesktopIntegration(startMinimized);
+            return;
         }
-        else if (!OperatingSystem.IsWindows() || TryGetPlatformHandle() is not { HandleDescriptor: "HWND" } handle)
+
+        if (!OperatingSystem.IsWindows() || TryGetPlatformHandle() is not { HandleDescriptor: "HWND" } handle)
         {
             return;
         }
-        else
+
+        try
         {
-            try
+            _tray = new TrayService(handle.Handle, action => Dispatcher.UIThread.Post(action), RestoreWindow, () =>
             {
-                _tray = new TrayService(handle.Handle, action => Dispatcher.UIThread.Post(action), RestoreWindow, () =>
-                {
-                    RestoreWindow();
-                    Navigate(Page.Settings);
-                }, () =>
-                {
-                    _exitFromTray = true;
-                    Close();
-                }, _ => { });
-            }
-            catch (System.ComponentModel.Win32Exception error)
+                RestoreWindow();
+                Navigate(Page.Settings);
+            }, () =>
             {
-                System.Diagnostics.Debug.WriteLine(error);
-            }
+                _exitFromTray = true;
+                Close();
+            }, _ => { });
+        }
+        catch (System.ComponentModel.Win32Exception error)
+        {
+            System.Diagnostics.Debug.WriteLine(error);
         }
 
+        InitializeDesktopIntegration(startMinimized);
+    }
+
+    private void InitializeDesktopIntegration(bool startMinimized)
+    {
         Program.Instance?.ListenForActivation(() => Dispatcher.UIThread.Post(() =>
         {
             if (!_closed)

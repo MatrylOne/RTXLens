@@ -128,14 +128,12 @@ internal sealed class MobileAccessView : UserControl
         }
 
         _listenerStatus.VerticalAlignment = VerticalAlignment.Center;
-        if (OperatingSystem.IsWindows())
-        {
-            ToolTip.SetTip(_firewall, "On Public networks, Windows Firewall allows RTX Lens connections only from the local subnet.");
-        }
-        else
+        ToolTip.SetTip(_firewall, "On Public networks, Windows Firewall allows RTX Lens connections only from the local subnet.");
+        if (OperatingSystem.IsLinux())
         {
             // The Linux service has no UPnP client; the router is configured by hand.
             _automaticForwarding.IsEnabled = false;
+            ToolTip.SetTip(_firewall, "The ufw rule allows connections only from private networks (10/8, 172.16/12, 192.168/16).");
         }
 
         var status = new WrapPanel { ItemSpacing = 12, LineSpacing = 6, Children = { _enabled, _listenerStatus } };
