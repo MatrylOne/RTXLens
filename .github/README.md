@@ -150,7 +150,7 @@ On BTF and Matrix cards, per-pin readings cover the external 16-pin input.
 | Windows Firewall rule | Optional `ufw` rule limited to private networks |
 | Automatic update checks | Not available; update from this repository |
 
-The [Linux guide](../LINUX.md#differences-from-windows) covers the remaining differences, including access control and the local API.
+The [Linux guide](../LINUX.md#differences-from-windows) covers the remaining differences, including mobile access and the local API.
 
 ## Troubleshooting
 
